@@ -5,7 +5,7 @@
 
 Tycho's PiShock Integrations adds PiShock integrations to [Poker Night at the Inventory Remastered](https://store.steampowered.com/app/3897800/Poker_Night_at_the_Inventory/) that trigger when a player does poorly or loses. 
 
-(Caution: This mod is a work in progress and has not been tested with real PiShock device yet, use at your own risk)
+(Caution: This mod is a work in progress and has not been tested with a real PiShock device yet, use at your own risk!)
 
 <img width="602" height="432" alt="image" src="https://github.com/user-attachments/assets/69e1250c-b849-4b49-9c20-c50923d03a27" />
 
