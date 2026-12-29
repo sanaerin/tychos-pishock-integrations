@@ -40,8 +40,7 @@ def close_event_file():
 
 
 def log(message):
-    event_log.appendPlainText(f"[{datetime.now().strftime('%H:%M:%S')}] {message}")
-
+    event_log.appendPlainText(f"{message}")
     cursor = event_log.textCursor()
     cursor.movePosition(cursor.MoveOperation.End)
     event_log.setTextCursor(cursor)
@@ -100,7 +99,7 @@ def connect_pishock():
         shocker_id = None
 
 
-def handle_pishock(event):
+def handle_pishock(event, info=None):
     if not PISHOCK_ENABLED or shocker_id is None:
         log("PiShock is not connected")
         return
@@ -128,6 +127,10 @@ def handle_pishock(event):
     if event_config is None:
         return
 
+    if event == "SPEECH" and info:
+        speaker = info[0].upper()
+        event_config = config["events"].get(f"SPEECH_{speaker}")
+
     if not event_config["enabled"]:
         log(f"{event} is disabled")
         return
@@ -151,16 +154,35 @@ def handle_pishock(event):
         log(f"PiShock action failed: {e}")
 
 
-def handle_event(event):
+# examples
+# 2026-12-29 17:01:03	SPEECH_HOOKS_INSTALLED
+# 2026-12-29 17:01:52	SPEECH	Tycho	I’ll call.
+def clean_message(message):  # get event type and extra info from message
+    parts = message.rstrip("\r\n").split("\t")
+    if len(parts) < 2:
+        return None
+
+    timestamp, event_type, *info = parts
+    return timestamp, event_type, info
+
+
+def handle_event(timestamp=None, event=None, info=None):
+    info = info or [] # maybe not needed
+
     messages = {
         "PLAYER_BUSTED": "Player busted",
         "PLAYER_LOST_ALL_IN": "Player lost all-in",
         "PLAYER_LOST": "Player lost the hand",
-        "EVENT_HOOKS_INSTALLED": "New table detected",
+        "EVENT_HOOKS_INSTALLED": "Waiting for game events...",
+        "SPEECH_HOOKS_INSTALLED": "Waiting for speech events...",
+        "SPEECH": f"{info[0] if info else 'Unknown'}: {info[1] if len(info) > 1 else ''}",
     }
 
     message = messages.get(event, f"{event}")
-    log(f"Event: {message}")
+    if event == "SPEECH":
+        log(f"{message}")
+    else:
+        log(f"{timestamp} Event: {message}")
 
     if messages.get(event):
         ingameLbl.setText("In-game")
@@ -173,7 +195,7 @@ def handle_event(event):
     ):  # could add a beep here or something to detect new game?
         return
 
-    handle_pishock(event)
+    handle_pishock(event, info)
 
 
 def update_event_setting(event, variable):
@@ -187,10 +209,10 @@ def check_events():
     line = event_file.readline()
 
     while line:
-        event = line.strip()
+        timestamp, event_type, info = clean_message(line)
 
-        if event:
-            handle_event(event)
+        if event_type:
+            handle_event(timestamp, event_type, info)
 
         line = event_file.readline()
 
@@ -272,7 +294,7 @@ configure_pishock_btn.clicked.connect(lambda: open_config())
 configtest_layout.addWidget(configure_pishock_btn, 12)
 
 test_pishock_btn = QPushButton("Test")
-test_pishock_btn.clicked.connect(lambda: handle_event("TEST"))
+test_pishock_btn.clicked.connect(lambda: handle_event(event="TEST"))
 configtest_layout.addWidget(test_pishock_btn, 5)
 
 status_layout.addSpacing(5)
@@ -320,6 +342,43 @@ busted_loss_enabled.clicked.connect(
     lambda: update_event_setting("player_busted", busted_loss_enabled)
 )
 buttons_layout.addWidget(busted_loss_enabled, 0, Qt.AlignmentFlag.AlignLeft)
+
+speech_tycho = QCheckBox("Tycho speaks")
+speech_tycho.setChecked(config["events"]["SPEECH_TYCHO"]["enabled"])
+speech_tycho.clicked.connect(
+    lambda: update_event_setting("speech_tycho", speech_tycho)
+)
+buttons_layout.addWidget(speech_tycho, 0, Qt.AlignmentFlag.AlignLeft)
+
+speech_heavy = QCheckBox("Heavy speaks")
+speech_heavy.setChecked(config["events"]["SPEECH_HEAVY"]["enabled"])
+speech_heavy.clicked.connect(
+    lambda: update_event_setting("speech_heavy", speech_heavy)
+)
+buttons_layout.addWidget(speech_heavy, 0, Qt.AlignmentFlag.AlignLeft)
+
+speech_max = QCheckBox("Max speaks")
+speech_max.setChecked(config["events"]["SPEECH_MAX"]["enabled"])
+speech_max.clicked.connect(
+    lambda: update_event_setting("speech_max", speech_max)
+)
+buttons_layout.addWidget(speech_max, 0, Qt.AlignmentFlag.AlignLeft)
+
+speech_strongbad = QCheckBox("Strong Bad speaks")
+speech_strongbad.setChecked(config["events"]["SPEECH_STRONGBAD"]["enabled"])
+speech_strongbad.clicked.connect(
+    lambda: update_event_setting("speech_strongbad", speech_strongbad)
+)
+buttons_layout.addWidget(speech_strongbad, 0, Qt.AlignmentFlag.AlignLeft)
+
+speech_winslow = QCheckBox("Winslow speaks")
+speech_winslow.setChecked(config["events"]["SPEECH_WINSLOW"]["enabled"])
+speech_winslow.clicked.connect(
+    lambda: update_event_setting("speech_winslow", speech_winslow)
+)
+buttons_layout.addWidget(speech_winslow, 0, Qt.AlignmentFlag.AlignLeft)
+
+
 
 right_frame = QWidget()
 right_frame.setAutoFillBackground(True)

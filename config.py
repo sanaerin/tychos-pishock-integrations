@@ -22,6 +22,21 @@ def load_config():
         "player_busted": "true",
         "player_busted_intensity": "90",
         "player_busted_duration": "4",
+        "speech_tycho": "false",
+        "speech_tycho_intensity": "20",
+        "speech_tycho_duration": "2",
+        "speech_heavy": "false",
+        "speech_heavy_intensity": "20",
+        "speech_heavy_duration": "2",
+        "speech_max": "false",
+        "speech_max_intensity": "20",
+        "speech_max_duration": "2",
+        "speech_strongbad": "false",
+        "speech_strongbad_intensity": "20",
+        "speech_strongbad_duration": "2",
+        "speech_winslow": "false",
+        "speech_winslow_intensity": "20",
+        "speech_winslow_duration": "2",
     }
 
     if CONFIG_FILE.exists():
@@ -53,6 +68,31 @@ def get_config():
                 "enabled": config.getboolean("Events", "player_busted"),
                 "intensity": config.getint("Events", "player_busted_intensity"),
                 "duration": config.getint("Events", "player_busted_duration"),
+            },
+            "SPEECH_TYCHO": {
+                "enabled": config.getboolean("Events", "speech_tycho"),
+                "intensity": config.getint("Events", "speech_tycho_intensity"),
+                "duration": config.getint("Events", "speech_tycho_duration"),
+            },
+            "SPEECH_HEAVY": {
+                "enabled": config.getboolean("Events", "speech_heavy"),
+                "intensity": config.getint("Events", "speech_heavy_intensity"),
+                "duration": config.getint("Events", "speech_heavy_duration"),
+            },
+            "SPEECH_MAX": {
+                "enabled": config.getboolean("Events", "speech_max"),
+                "intensity": config.getint("Events", "speech_max_intensity"),
+                "duration": config.getint("Events", "speech_max_duration"),
+            },
+            "SPEECH_STRONGBAD": {
+                "enabled": config.getboolean("Events", "speech_strongbad"),
+                "intensity": config.getint("Events", "speech_strongbad_intensity"),
+                "duration": config.getint("Events", "speech_strongbad_duration"),
+            },
+            "SPEECH_WINSLOW": {
+                "enabled": config.getboolean("Events", "speech_winslow"),
+                "intensity": config.getint("Events", "speech_winslow_intensity"),
+                "duration": config.getint("Events", "speech_winslow_duration"),
             },
         },
     }
