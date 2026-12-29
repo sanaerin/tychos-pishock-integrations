@@ -2,7 +2,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
 from PySide6.QtGui import QColor, QFontDatabase, QIcon, QPalette
 from PySide6.QtWidgets import (
     QApplication,
@@ -31,6 +31,35 @@ readyLbl = None
 ingameLbl = None
 
 
+class ApiTaskSignals(QObject):
+    success = Signal(object)
+    error = Signal(str)
+
+
+class ApiTask(QRunnable):
+    def __init__(self, func, *args, **kwargs):
+        super().__init__()
+        self.func = func
+        self.args = args
+        self.kwargs = kwargs
+        self.signals = ApiTaskSignals()
+
+    def run(self):
+        try:
+            result = self.func(*self.args, **self.kwargs)
+            self.signals.success.emit(result)
+        except Exception as e:
+            self.signals.error.emit(str(e))
+
+
+api_pool = QThreadPool.globalInstance()
+
+api_pool.setMaxThreadCount(1)
+active_tasks = set()
+
+
+
+
 def close_event_file():
     global event_file
 
@@ -55,6 +84,10 @@ def resource_path(relative_path):  # pyinstaller resource helper
 
     return base_path / relative_path
 
+def load_pishock_connection():
+    account = get_account()
+    shockers = get_shockers(account["UserId"])
+    return account, shockers
 
 def connect_pishock():
     global shocker_id
@@ -65,56 +98,102 @@ def connect_pishock():
         log("PiShock is disabled")
         return
 
-    try:
-        log("Connecting to PiShock API...")
+    log("Connecting to PiShock API...")
+    connect_pishock_btn.setEnabled(False)
 
-        account = get_account()  # loads api key from config and sends request
+    task = ApiTask(load_pishock_connection)
 
-        log(f"Logged in as {account['Username']}")
+    def connection_succeeded(result):
+        active_tasks.discard(task)
+        connect_success(result)
 
-        shockers = get_shockers(account["UserId"])
+    def connection_failed(error):
+        active_tasks.discard(task)
+        connect_failed(error)
 
-        if not shockers:
-            log("No active V3 compatible shockers found")
-            readyLbl.setText("No devices")
-            readyLbl.setStyleSheet("color: orange;")
-            return
+    task.signals.success.connect(
+        connection_succeeded,
+        Qt.ConnectionType.QueuedConnection,
+    )
+    task.signals.error.connect(
+        connection_failed,
+        Qt.ConnectionType.QueuedConnection,
+    )
 
-        selected = shockers[0]  # use first device found, TODO: make a selector
-        shocker_id = selected["Id"]
+    api_pool.start(task)
 
-        log("PiShock connection successful!")
-        log(f"Device: {selected['Name']}")
-        log(f"Available devices: {len(shockers)}")
 
-        readyLbl.setText("Ready")
-        readyLbl.setStyleSheet("color: green;")
+def connect_success(result):
+    global shocker_id
 
-    except Exception as e:
-        log(f"PiShock connection failed: {e}")
+    account, shockers = result
+    connect_pishock_btn.setEnabled(True)
 
-        readyLbl.setText("Not ready")
-        readyLbl.setStyleSheet("color: red;")
+    log(f"Logged in as {account['Username']}")
 
-        shocker_id = None
+    if not shockers:
+        log("No active V3 compatible shockers found")
+        readyLbl.setText("No devices")
+        readyLbl.setStyleSheet("color: orange;")
+        return
+
+    selected = shockers[0]
+    shocker_id = selected["Id"]
+
+    log("PiShock connection successful!")
+    log(f"Device: {selected['Name']}")
+    log(f"Available devices: {len(shockers)}")
+
+    readyLbl.setText("Ready")
+    readyLbl.setStyleSheet("color: green;")
+
+
+def connect_failed(error):
+    global shocker_id
+
+    connect_pishock_btn.setEnabled(True)
+    shocker_id = None
+    log(f"PiShock connection failed: {error}")
+    readyLbl.setText("Not ready")
+    readyLbl.setStyleSheet("color: red;")
 
 
 def handle_pishock(event, info=None):
     if not PISHOCK_ENABLED or shocker_id is None:
         log("PiShock is not connected")
-        return # prevents spamming api if not connected, remove for testing
+        return  # prevents spamming api if not connected, remove for testing
 
     # test button: vibration
     if event == "TEST":
         try:
             log("Sending PiShock test...")
-            operate(
+            task = ApiTask(
+                operate,
                 shocker_id,
                 operation=1,  # 1 = vibrate
                 duration=1,
                 intensity=25,
             )
-            log("PiShock test successful")
+            active_tasks.add(task)
+
+            def test_succeeded(_):
+                active_tasks.discard(task)
+                log("PiShock command submitted")
+
+            def test_failed(error):
+                active_tasks.discard(task)
+                log(f"PiShock command failed: {error}")
+
+            task.signals.success.connect(
+                test_succeeded,
+                Qt.ConnectionType.QueuedConnection,
+            )
+            task.signals.error.connect(
+                test_failed,
+                Qt.ConnectionType.QueuedConnection,
+            )
+
+            api_pool.start(task)
 
         except Exception as e:
             log(f"PiShock test failed: {e}")
@@ -144,14 +223,19 @@ def handle_pishock(event, info=None):
     try:
         log(f"Sending PiShock command for {event}...")
 
-        operate(
+        task = ApiTask(
+            operate,
             shocker_id,
             operation=0,
             duration=duration,
             intensity=intensity,
         )
-
-        log("PiShock command submitted")
+        active_tasks.add(task)
+        task.signals.success.connect(lambda _: log("PiShock command submitted"))
+        task.signals.error.connect(
+            lambda error: log(f"PiShock command failed: {error}")
+        )
+        api_pool.start(task)
 
     except Exception as e:
         log(f"PiShock action failed: {e}")
