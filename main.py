@@ -125,12 +125,13 @@ def handle_pishock(event, info=None):
     events = config["events"]
 
     # check if event is character speech
-    if event == "SPEECH" and not info:
-        log("Speaker missing dialogue")
-        return
+    if event == "SPEECH":
+        if not info:
+            log("Speaker missing dialogue")
+            return
 
-    speaker = info[0].strip().upper()
-    event = f"SPEECH_{speaker}"
+        speaker = info[0].strip().upper()
+        event = f"SPEECH_{speaker}"
 
     event_config = events.get(event)
 
