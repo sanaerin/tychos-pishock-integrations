@@ -64,6 +64,9 @@ Open Poker Night at the Inventory and Tycho's PiShock Integrations. Press Connec
 
 When an event happens in the game, you should see it in the logs as well as the result of the shock. You can manage the shock conditions in the shock conditions section. 
 
+# Updating
+When downloading new versions of the mod, make sure to also update the files in the `Archives` folder as well. Updates to the game might break the mod. The latest tested version is 1.5.0 (Oct 1, 2026). If there are issues with new versions of Tycho's PiShock Integrations itself, try removing `pishock_config.ini` and `pishock_events.txt` in case the structure has changed.
+
 ## Todo at some point
 - Find out when the game closes to update the game status in the ui
 - Support for multiple shockers (chooses first one found at the moment)
