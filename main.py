@@ -58,8 +58,6 @@ api_pool.setMaxThreadCount(1)
 active_tasks = set()
 
 
-
-
 def close_event_file():
     global event_file
 
@@ -84,10 +82,12 @@ def resource_path(relative_path):  # pyinstaller resource helper
 
     return base_path / relative_path
 
+
 def load_pishock_connection():
     account = get_account()
     shockers = get_shockers(account["UserId"])
     return account, shockers
+
 
 def connect_pishock():
     global shocker_id
@@ -102,6 +102,7 @@ def connect_pishock():
     connect_pishock_btn.setEnabled(False)
 
     task = ApiTask(load_pishock_connection)
+    active_tasks.add(task)
 
     def connection_succeeded(result):
         active_tasks.discard(task)
@@ -235,6 +236,9 @@ def handle_pishock(event, info=None):
         task.signals.error.connect(
             lambda error: log(f"PiShock command failed: {error}")
         )
+
+        task.signals.success.connect(lambda _: active_tasks.discard(task))
+        task.signals.error.connect(lambda _: active_tasks.discard(task))
         api_pool.start(task)
 
     except Exception as e:
