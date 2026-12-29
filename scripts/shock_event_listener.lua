@@ -1,15 +1,9 @@
+require("pishock_log.lua")
+
 ShockEventListener = ShockEventListener or {}
 local mod = ShockEventListener
 
 mod.playerName = "Player"
-
-local log = function(event)
-    local f = io.open("pishock_events.txt", "a")
-    if f then
-        f:write(event .. "\n")
-        f:close()
-    end
-end
 
 if not mod.hooksInstalled then
     local originalHandleLoss = HumanPlayer.HandleLoss
@@ -18,9 +12,9 @@ if not mod.hooksInstalled then
     HumanPlayer.HandleLoss = function(self, ...)
         if self:GetName() == mod.playerName then
             if self:IsAllIn() then
-                log("PLAYER_LOST_ALL_IN")
+                PiShockLog.Event("PLAYER_LOST_ALL_IN")
             else
-                log("PLAYER_LOST")
+                PiShockLog.Event("PLAYER_LOST")
             end
         end
 
@@ -29,12 +23,12 @@ if not mod.hooksInstalled then
 
     HumanPlayer.BustOut = function(self, ...)
         if self:GetName() == mod.playerName then
-            log("PLAYER_BUSTED")
+            PiShockLog.Event("PLAYER_BUSTED")
         end
 
         return originalBustOut(self, ...)
     end
 
     mod.hooksInstalled = true
-    log("EVENT_HOOKS_INSTALLED")
+    PiShockLog.Event("EVENT_HOOKS_INSTALLED")
 end
