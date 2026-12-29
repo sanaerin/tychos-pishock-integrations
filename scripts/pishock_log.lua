@@ -3,8 +3,7 @@ PiShockLog = PiShockLog or {}
 local logs = PiShockLog
 
 local function clean(value)
-    value = tostring(value or "")
-    return string.gsub(value, "[\r\n\t]", " ")
+    return string.gsub(tostring(value or ""), "[\r\n\t]", " ")
 end
 
 local function write(line)
@@ -18,8 +17,18 @@ local function write(line)
     return true
 end
 
-function logs.NewLog(event, value)
-    write(os.date("%Y-%m-%d %H:%M:%S") .. "\t" .. clean(event) .. "\t" .. clean(value) .. "\n")
+function logs.NewLog(event, value, value2)
+    local line = os.date("%Y-%m-%d %H:%M:%S") .. "\t" .. clean(event)
+
+    if value then
+        line = line .. "\t" .. clean(value)
+    end
+
+    if value2 then
+        line = line .. "\t" .. clean(value2)
+    end
+
+    write(line .. "\n")
 end
 
 function logs.Event(event, value) -- triggers when game event happens (new game, loss, all in loss)
@@ -27,7 +36,7 @@ function logs.Event(event, value) -- triggers when game event happens (new game,
 end
 
 function logs.Speech(speaker, dialogue) -- grab character speech from subtitles + text
-    logs.NewLog("SPEECH", clean(speaker) .. "\t" .. clean(dialogue))
+    logs.NewLog("SPEECH", speaker, dialogue)
 end
 
 return logs
