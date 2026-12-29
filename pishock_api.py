@@ -4,6 +4,7 @@ from config import get_config
 
 BASE_URL = "https://api.pishock.com"
 
+session = requests.Session()
 
 def get_headers():
     config = get_config()
@@ -17,7 +18,7 @@ def get_headers():
 
 
 def get_account():
-    response = requests.get(
+    response = session.get(
         f"{BASE_URL}/Account",
         headers=get_headers(),
         timeout=10,
@@ -28,7 +29,7 @@ def get_account():
 
 
 def get_shockers(user_id):
-    response = requests.get(
+    response = session.get(
         f"{BASE_URL}/Share/GetShared",
         headers=get_headers(),
         timeout=10,
@@ -45,7 +46,7 @@ def get_shockers(user_id):
 
 
 def operate(shocker_id, operation, duration, intensity):
-    response = requests.post(
+    response = session.post(
         f"{BASE_URL}/Shockers/OperateById/{shocker_id}",
         headers=get_headers(),
         json={
