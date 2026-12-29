@@ -1,7 +1,7 @@
 require("pishock_log.lua")
 
-ShockEventListener = ShockEventListener or {}
-local mod = ShockEventListener
+PlayerEventListener = PlayerEventListener or {}
+local mod = PlayerEventListener
 
 mod.playerName = "Player"
 
