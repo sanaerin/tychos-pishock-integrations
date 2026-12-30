@@ -89,6 +89,12 @@ def load_pishock_connection():
     return account, shockers
 
 
+def stop_api_tasks():
+    event_timer.stop()
+    api_pool.clear()
+    api_pool.waitForDone()
+    active_tasks.clear()
+
 def connect_pishock():
     global shocker_id
 
@@ -495,6 +501,7 @@ event_timer = QTimer(root)
 event_timer.timeout.connect(check_events)
 
 app.aboutToQuit.connect(close_event_file)
+app.aboutToQuit.connect(stop_api_tasks)
 
 root.show()
 listen()
