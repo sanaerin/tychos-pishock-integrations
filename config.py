@@ -41,9 +41,9 @@ def load_config():
 
     if CONFIG_FILE.exists():
         config.read(CONFIG_FILE)
-
-    with CONFIG_FILE.open("w") as f:
-        config.write(f)
+    else:
+        with CONFIG_FILE.open("w") as f:
+            config.write(f)
 
     return config
 
