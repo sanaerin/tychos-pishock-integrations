@@ -1,3 +1,5 @@
+import math
+
 import requests
 
 from config import get_config
@@ -5,6 +7,7 @@ from config import get_config
 BASE_URL = "https://api.pishock.com"
 
 session = requests.Session()
+
 
 def get_headers():
     config = get_config()
@@ -46,17 +49,41 @@ def get_shockers(user_id):
 
 
 def operate(shocker_id, operation, duration, intensity):
+    try:
+        duration_seconds = float(duration)
+        intensity = round(float(intensity))
+    except (TypeError, ValueError):
+        raise ValueError("Duration and intensity must be numbers")
+    
+    if operation not in [0, 1, 2]:
+        raise ValueError("Operation type must be 0 (shock), 1 (vibrate), or 2 (beep)")
+
+    duration_ms = round(duration_seconds * 1000) # convert seconds to ms
+    duration_ms = max(16, min(duration_ms, 15000))  # clamp duration between 16 - 15000 ms
+    intensity = max(1, min(intensity, 100))  # clamp intensity between 1 and 100
+
     response = session.post(
         f"{BASE_URL}/Shockers/OperateById/{shocker_id}",
         headers=get_headers(),
         json={
             "AgentName": "tychos-pishock-integrations",
             "Operation": operation,
-            "Duration": int(float(duration) * 1000),  # duration in seconds to ms
+            "Duration": duration_ms,
             "Intensity": intensity,
+            "IntensityAsPercentage": False,
         },
         timeout=10,
     )
 
     response.raise_for_status()
     return True
+
+
+# ref https://pishock.helpscoutdocs.com/article/32-api
+# {
+#   "AgentName": "string",    // What shows up in the logs
+#   "Operation": 0,           // Device Operation, 0 = shock, 1 = vibrate, 2 = beep
+#   "Duration": 0,            // Duration in MS 16-15,000ms
+#   "Intensity": 0,           // Intensity 1-100
+#   "IntensityAsPercentage": false // If the intensity should be treated as a percantage of the users max intensity
+# }

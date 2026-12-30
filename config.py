@@ -57,42 +57,42 @@ def get_config():
             "PLAYER_LOST": {
                 "enabled": config.getboolean("Events", "player_lost"),
                 "intensity": config.getint("Events", "player_lost_intensity"),
-                "duration": config.getint("Events", "player_lost_duration"),
+                "duration": config.getfloat("Events", "player_lost_duration"),
             },
             "PLAYER_LOST_ALL_IN": {
                 "enabled": config.getboolean("Events", "player_lost_all_in"),
                 "intensity": config.getint("Events", "player_lost_all_in_intensity"),
-                "duration": config.getint("Events", "player_lost_all_in_duration"),
+                "duration": config.getfloat("Events", "player_lost_all_in_duration"),
             },
             "PLAYER_BUSTED": {
                 "enabled": config.getboolean("Events", "player_busted"),
                 "intensity": config.getint("Events", "player_busted_intensity"),
-                "duration": config.getint("Events", "player_busted_duration"),
+                "duration": config.getfloat("Events", "player_busted_duration"),
             },
             "SPEECH_TYCHO": {
                 "enabled": config.getboolean("Events", "speech_tycho"),
                 "intensity": config.getint("Events", "speech_tycho_intensity"),
-                "duration": config.getint("Events", "speech_tycho_duration"),
+                "duration": config.getfloat("Events", "speech_tycho_duration"),
             },
             "SPEECH_HEAVY": {
                 "enabled": config.getboolean("Events", "speech_heavy"),
                 "intensity": config.getint("Events", "speech_heavy_intensity"),
-                "duration": config.getint("Events", "speech_heavy_duration"),
+                "duration": config.getfloat("Events", "speech_heavy_duration"),
             },
             "SPEECH_MAX": {
                 "enabled": config.getboolean("Events", "speech_max"),
                 "intensity": config.getint("Events", "speech_max_intensity"),
-                "duration": config.getint("Events", "speech_max_duration"),
+                "duration": config.getfloat("Events", "speech_max_duration"),
             },
             "SPEECH_STRONGBAD": {
                 "enabled": config.getboolean("Events", "speech_strongbad"),
                 "intensity": config.getint("Events", "speech_strongbad_intensity"),
-                "duration": config.getint("Events", "speech_strongbad_duration"),
+                "duration": config.getfloat("Events", "speech_strongbad_duration"),
             },
             "SPEECH_WINSLOW": {
                 "enabled": config.getboolean("Events", "speech_winslow"),
                 "intensity": config.getint("Events", "speech_winslow_intensity"),
-                "duration": config.getint("Events", "speech_winslow_duration"),
+                "duration": config.getfloat("Events", "speech_winslow_duration"),
             },
         },
     }
