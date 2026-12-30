@@ -217,8 +217,12 @@ def handle_pishock(event, info=None):
 
         return
 
-    config = get_config()
-    events = config["events"]
+    try:
+        config = get_config()
+        events = config["events"]
+    except Exception as e:
+        log(f"Failed to load configuration: {e}")
+        return
 
     # check if event is character speech
     if event == "SPEECH":
@@ -269,10 +273,10 @@ def clean_message(message):  # get event type and extra info from message
         return None
 
     timestamp, event_type, *info = parts
-    
-    if not event_type.strip(): 
-        return None # stop if event is missing for some reason
-    
+
+    if not event_type.strip():
+        return None  # stop if event is missing for some reason
+
     return timestamp, event_type, info
 
 
@@ -322,7 +326,7 @@ def check_events():
 
     while line:
         check = clean_message(line)
-        
+
         if check is not None:
             timestamp, event_type, info = clean_message(line)
             handle_event(timestamp, event_type, info)
