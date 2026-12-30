@@ -269,6 +269,10 @@ def clean_message(message):  # get event type and extra info from message
         return None
 
     timestamp, event_type, *info = parts
+    
+    if not event_type.strip(): 
+        return None # stop if event is missing for some reason
+    
     return timestamp, event_type, info
 
 
@@ -317,9 +321,10 @@ def check_events():
     line = event_file.readline()
 
     while line:
-        timestamp, event_type, info = clean_message(line)
-
-        if event_type:
+        check = clean_message(line)
+        
+        if check is not None:
+            timestamp, event_type, info = clean_message(line)
             handle_event(timestamp, event_type, info)
 
         line = event_file.readline()
