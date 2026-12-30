@@ -22,6 +22,7 @@ from pishock_api import get_account, get_shockers, operate
 
 EVENT_FILE = Path("pishock_events.txt")
 PISHOCK_ENABLED = True
+MAX_API_TASKS = 10
 
 shocker_id = None
 event_file = None
@@ -95,8 +96,11 @@ def stop_api_tasks():
     api_pool.waitForDone()
     active_tasks.clear()
 
-
 def submit_api_task(func, *args, on_success=None, on_error=None, **kwargs):
+    if len(active_tasks) >= MAX_API_TASKS:
+        log("PiShock API queue is full, skipping task.")
+        return None
+    
     task = ApiTask(func, *args, **kwargs)
     active_tasks.add(task)
 
