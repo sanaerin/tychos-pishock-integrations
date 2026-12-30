@@ -95,6 +95,34 @@ def stop_api_tasks():
     api_pool.waitForDone()
     active_tasks.clear()
 
+
+def submit_api_task(func, *args, on_success=None, on_error=None, **kwargs):
+    task = ApiTask(func, *args, **kwargs)
+    active_tasks.add(task)
+
+    def succeeded(result):
+        active_tasks.discard(task)
+        if on_success:
+            on_success(result)
+
+    def failed(error):
+        active_tasks.discard(task)
+        if on_error:
+            on_error(error)
+
+    task.signals.success.connect(
+        succeeded,
+        Qt.ConnectionType.QueuedConnection,
+    )
+    task.signals.error.connect(
+        failed,
+        Qt.ConnectionType.QueuedConnection,
+    )
+
+    api_pool.start(task)
+    return task
+
+
 def connect_pishock():
     global shocker_id
 
@@ -111,23 +139,16 @@ def connect_pishock():
     active_tasks.add(task)
 
     def connection_succeeded(result):
-        active_tasks.discard(task)
         connect_success(result)
 
     def connection_failed(error):
-        active_tasks.discard(task)
         connect_failed(error)
 
-    task.signals.success.connect(
-        connection_succeeded,
-        Qt.ConnectionType.QueuedConnection,
+    submit_api_task(
+        load_pishock_connection,
+        on_success=connection_succeeded,
+        on_error=connection_failed,
     )
-    task.signals.error.connect(
-        connection_failed,
-        Qt.ConnectionType.QueuedConnection,
-    )
-
-    api_pool.start(task)
 
 
 def connect_success(result):
@@ -174,33 +195,22 @@ def handle_pishock(event, info=None):
     if event == "TEST":
         try:
             log("Sending PiShock test...")
-            task = ApiTask(
+
+            def test_succeeded(_):
+                log("PiShock command submitted")
+
+            def test_failed(error):
+                log(f"PiShock command failed: {error}")
+
+            submit_api_task(
                 operate,
                 shocker_id,
                 operation=1,  # 1 = vibrate
                 duration=1,
                 intensity=25,
+                on_success=test_succeeded,
+                on_error=test_failed,
             )
-            active_tasks.add(task)
-
-            def test_succeeded(_):
-                active_tasks.discard(task)
-                log("PiShock command submitted")
-
-            def test_failed(error):
-                active_tasks.discard(task)
-                log(f"PiShock command failed: {error}")
-
-            task.signals.success.connect(
-                test_succeeded,
-                Qt.ConnectionType.QueuedConnection,
-            )
-            task.signals.error.connect(
-                test_failed,
-                Qt.ConnectionType.QueuedConnection,
-            )
-
-            api_pool.start(task)
 
         except Exception as e:
             log(f"PiShock test failed: {e}")
@@ -230,22 +240,21 @@ def handle_pishock(event, info=None):
     try:
         log(f"Sending PiShock command for {event}...")
 
-        task = ApiTask(
+        def action_succeeded(_):
+            log("PiShock command submitted")
+
+        def action_failed(error):
+            log(f"PiShock command failed: {error}")
+
+        submit_api_task(
             operate,
             shocker_id,
             operation=0,
             duration=duration,
             intensity=intensity,
+            on_success=action_succeeded,
+            on_error=action_failed,
         )
-        active_tasks.add(task)
-        task.signals.success.connect(lambda _: log("PiShock command submitted"))
-        task.signals.error.connect(
-            lambda error: log(f"PiShock command failed: {error}")
-        )
-
-        task.signals.success.connect(lambda _: active_tasks.discard(task))
-        task.signals.error.connect(lambda _: active_tasks.discard(task))
-        api_pool.start(task)
 
     except Exception as e:
         log(f"PiShock action failed: {e}")
