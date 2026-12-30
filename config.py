@@ -1,9 +1,10 @@
 import configparser
 import os
+import threading
 from pathlib import Path
 
 CONFIG_FILE = Path("pishock_config.ini")
-
+CONFIG_LOCK = threading.RLock()
 
 def load_config():
     config = configparser.ConfigParser()
@@ -39,11 +40,12 @@ def load_config():
         "speech_winslow_duration": "2",
     }
 
-    if CONFIG_FILE.exists():
-        config.read(CONFIG_FILE)
-    else:
-        with CONFIG_FILE.open("w") as f:
-            config.write(f)
+    with CONFIG_LOCK:    
+        if CONFIG_FILE.exists():
+            config.read(CONFIG_FILE)
+        else:
+            with CONFIG_FILE.open("w") as f:
+                config.write(f)
 
     return config
 
@@ -106,8 +108,9 @@ def open_config():
 
 
 def set_event_enabled(event, enabled):
-    config = load_config()
-    config.set("Events", event, str(enabled).lower())
+    with CONFIG_LOCK:
+        config = load_config()
+        config.set("Events", event, str(enabled).lower())
 
-    with CONFIG_FILE.open("w") as f:
-        config.write(f)
+        with CONFIG_FILE.open("w") as f:
+            config.write(f)
