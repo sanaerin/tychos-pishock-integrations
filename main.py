@@ -135,9 +135,6 @@ def connect_pishock():
     log("Connecting to PiShock API...")
     connect_pishock_btn.setEnabled(False)
 
-    task = ApiTask(load_pishock_connection)
-    active_tasks.add(task)
-
     def connection_succeeded(result):
         connect_success(result)
 
@@ -328,7 +325,7 @@ def check_events():
         check = clean_message(line)
 
         if check is not None:
-            timestamp, event_type, info = clean_message(line)
+            timestamp, event_type, info = check
             handle_event(timestamp, event_type, info)
 
         line = event_file.readline()
